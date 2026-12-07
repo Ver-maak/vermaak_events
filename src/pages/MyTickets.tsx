@@ -42,7 +42,7 @@ const MyTickets = () => {
                 <Card key={o.id} className="overflow-hidden">
                   <div className="flex flex-col md:flex-row">
                     <div className="md:w-48 aspect-video md:aspect-auto bg-muted flex-shrink-0">
-                      {o.events?.cover_image_url ? <img src={o.events.cover_image_url} alt="" className="w-full h-full object-cover" />
+                      {o.events?.cover_image_url ? <img src={o.events.cover_image_url} alt="" className="w-full h-full object-contain" />
                         : <div className="w-full h-full gradient-accent flex items-center justify-center"><Calendar className="h-8 w-8 text-white/60" /></div>}
                     </div>
                     <div className="p-5 flex-1 flex flex-col justify-between gap-3">

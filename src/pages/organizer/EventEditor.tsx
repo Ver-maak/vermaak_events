@@ -18,6 +18,8 @@ import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { slugify, formatMoney, formatDateTime } from "@/lib/format";
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import TicketPreviewCard from "@/components/TicketPreviewCard";
+import { getTicketBannerUrl } from "@/lib/ticketDesign";
 
 const TrendsChart = ({ data, currency }: { data: { date: string; transactions: number; revenue: number; tickets: number; checkins: number }[]; currency: string }) => {
   const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-UG", { month: "short", day: "numeric" });
@@ -62,6 +64,7 @@ const EventEditor = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const qc = useQueryClient();
+  const [ticketBannerUrl, setTicketBannerUrl] = useState("");
 
   // New events default to general (non-Rotaract) features. Enable Rotaract-specific
   // features (attendee classification, club leaderboard) per event when needed.
@@ -84,6 +87,7 @@ const EventEditor = () => {
 
   useEffect(() => {
     if (event) {
+      setTicketBannerUrl(getTicketBannerUrl(event.feature_flags));
       setForm({
         title: event.title || "", description: event.description || "",
         venue: event.venue || "", city: event.city || "", category: event.category || "",
@@ -118,7 +122,7 @@ const EventEditor = () => {
         currency: form.currency,
         capacity: form.capacity ? Number(form.capacity) : null,
         status: publish ? "published" : form.status,
-        feature_flags: form.feature_flags,
+        feature_flags: { ...form.feature_flags, ticket_banner_url: ticketBannerUrl || null },
       };
       if (isNew) {
         payload.slug = slugify(form.title);
@@ -225,7 +229,7 @@ const EventEditor = () => {
           const initialTab = (searchParams.get("tab") === "admins" && canManage && !isNew) ? "admins" : "details";
           return (
         <Tabs defaultValue={initialTab}>
-          <TabsList>
+          <TabsList className="h-auto flex flex-wrap justify-start">
             <TabsTrigger value="details">Details</TabsTrigger>
             {form.feature_flags.price_tiers && <TabsTrigger value="tiers" disabled={isNew}>Tickets</TabsTrigger>}
             <TabsTrigger value="attendees" disabled={isNew}>Attendees</TabsTrigger>
@@ -277,6 +281,31 @@ const EventEditor = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {canManage && (
+              <section className="space-y-4 border-t border-border pt-6">
+                <h2 className="text-lg font-semibold">Ticket design</h2>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                  <div className="space-y-2">
+                    <Label>Ticket banner</Label>
+                    <CoverImageUploader
+                      value={ticketBannerUrl}
+                      onChange={setTicketBannerUrl}
+                      userId={user?.id}
+                      imageLabel="ticket banner"
+                    />
+                  </div>
+                  <div className="space-y-2 min-w-0">
+                    <h3 className="text-sm font-medium">Ticket preview</h3>
+                    <TicketPreviewCard
+                      showDownload={false}
+                      ticket={{ code: "TKT-PREVIEW", holder_name: "Guest name", tier_name: "Event Ticket" }}
+                      event={{ ...form, starts_at: form.starts_at || new Date().toISOString(), feature_flags: { ...form.feature_flags, ticket_banner_url: ticketBannerUrl } }}
+                    />
+                  </div>
+                </div>
+              </section>
+            )}
 
             <Card>
               <CardHeader>
@@ -948,10 +977,12 @@ const CoverImageUploader = ({
   value,
   onChange,
   userId,
+  imageLabel = "cover image",
 }: {
   value: string;
   onChange: (url: string) => void;
   userId?: string;
+  imageLabel?: string;
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -963,16 +994,18 @@ const CoverImageUploader = ({
       toast({ title: "Sign in required", description: "Please sign in to upload images.", variant: "destructive" });
       return;
     }
-    if (!file.type.startsWith("image/")) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       toast({ title: "Invalid file", description: "Please choose an image (PNG, JPG, WebP).", variant: "destructive" });
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "File too large", description: "Cover image must be under 10MB.", variant: "destructive" });
+      toast({ title: "File too large", description: "Image must be under 10MB.", variant: "destructive" });
       return;
     }
     setUploading(true);
     try {
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error: upErr } = await supabase.storage.from(COVER_BUCKET).upload(path, file, {
@@ -986,7 +1019,7 @@ const CoverImageUploader = ({
         .createSignedUrl(path, SIGNED_URL_TTL);
       if (sErr) throw sErr;
       onChange(signed.signedUrl);
-      toast({ title: "Cover image uploaded" });
+      toast({ title: "Image uploaded" });
     } catch (e: any) {
       toast({ title: "Upload failed", description: e.message, variant: "destructive" });
     } finally {
@@ -999,22 +1032,27 @@ const CoverImageUploader = ({
     <div className="space-y-3">
       {value ? (
         <div className="relative group rounded-lg overflow-hidden border border-border bg-muted">
-          <img src={value} alt="Cover preview" className="w-full max-h-[480px] object-contain bg-muted" />
-          <button
+          <img src={value} alt={`${imageLabel} preview`} className="w-full h-auto max-h-[480px] object-contain bg-muted" />
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={() => onChange("")}
+            disabled={uploading}
             className="absolute top-2 right-2 h-8 w-8 rounded-full bg-background/90 hover:bg-background flex items-center justify-center shadow-md transition"
-            aria-label="Remove cover image"
+            aria-label={`Remove ${imageLabel}`}
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={openFile}
           disabled={uploading}
-          className="w-full aspect-video rounded-lg border-2 border-dashed border-border bg-muted/40 hover:bg-muted/70 hover:border-primary/50 transition flex flex-col items-center justify-center gap-2 text-muted-foreground"
+          aria-label={`Upload ${imageLabel}`}
+          className="w-full h-auto aspect-video rounded-lg border-2 border-dashed border-border bg-muted/40 hover:bg-muted/70 hover:border-primary/50 transition flex flex-col items-center justify-center gap-2 text-muted-foreground whitespace-normal"
         >
           {uploading ? (
             <>
@@ -1024,11 +1062,11 @@ const CoverImageUploader = ({
           ) : (
             <>
               <ImageIcon className="h-8 w-8" />
-              <span className="text-sm font-medium">Click to upload a cover image</span>
-              <span className="text-xs">PNG, JPG or WebP up to 10MB — uploaded as-is</span>
+              <span className="text-sm font-medium">Upload {imageLabel}</span>
+              <span className="text-xs">PNG, JPG or WebP up to 10MB</span>
             </>
           )}
-        </button>
+        </Button>
       )}
 
       <div className="flex items-center gap-2">
@@ -1039,12 +1077,13 @@ const CoverImageUploader = ({
         <span className="text-xs text-muted-foreground">or paste a URL</span>
       </div>
 
-      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://…" />
+      <Input aria-label={`${imageLabel} URL`} value={value} disabled={uploading} onChange={(e) => onChange(e.target.value)} placeholder="https://…" />
 
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label={`${imageLabel} file`}
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];

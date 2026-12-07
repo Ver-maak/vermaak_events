@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { getTicketBannerUrl } from "@/lib/ticketDesign";
 
 const esc = (v: unknown) =>
   String(v ?? "")
@@ -22,11 +23,13 @@ export const renderTicketHtml = async ({ ticket, event, order }: TicketHtmlInput
     type: "svg",
     margin: 1,
     width: 180,
+    errorCorrectionLevel: "H",
     color: { dark: "#0f172a", light: "#ffffff" },
   });
   const tierName = ticket.ticket_tiers?.name || ticket.tier_name || "Event Ticket";
   const venue = event?.venue || event?.city || "TBA";
   const holderEmail = ticket.holder_email || order?.buyer_email;
+  const bannerUrl = getTicketBannerUrl(event?.feature_flags);
   const totalLine =
     order?.total_amount !== undefined
       ? `<div class="row"><span>Order total</span><strong>${esc(formatMoney(Number(order.total_amount), order.currency || "UGX"))}</strong></div>`
@@ -50,10 +53,16 @@ export const renderTicketHtml = async ({ ticket, event, order }: TicketHtmlInput
   .foot{margin:0 22px 22px;padding:12px 14px;background:#f8fafc;border-radius:10px;font-size:13px}
   .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .row+.row{margin-top:6px;border-top:1px dashed #e2e8f0;padding-top:6px}
+  .banner{display:block;width:100%;height:auto;object-fit:contain}
+  .custom-head{background:#fff;color:#0f172a;border-bottom:1px solid #e2e8f0}
+  .custom-head .badge{background:#f1f5f9}
+  .meta{min-width:0}.meta strong{overflow-wrap:anywhere}
+  @media(max-width:480px){.body{grid-template-columns:1fr}.qr{justify-self:center}.head{flex-wrap:wrap}.row{flex-wrap:wrap}}
   @media print{body{background:#fff;padding:0}.ticket{box-shadow:none;border:none}}
 </style></head>
 <body><article class="ticket">
-  <header class="head">
+  ${bannerUrl ? `<img class="banner" src="${esc(bannerUrl)}" alt="${esc(event?.title)} ticket banner" />` : ""}
+  <header class="head${bannerUrl ? " custom-head" : ""}">
     <div><p style="font-size:11px;text-transform:uppercase;opacity:.8;margin:0;letter-spacing:.08em">EventSuite Ticket</p>
     <h1>${esc(event?.title || "Event")}</h1>
     <p style="margin:0;opacity:.9;font-size:13px">${esc(tierName)}</p></div>

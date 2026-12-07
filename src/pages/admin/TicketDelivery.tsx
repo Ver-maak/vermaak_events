@@ -35,7 +35,7 @@ const TicketDelivery = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("*,events(title,starts_at,venue,city),tickets(*,ticket_tiers(name))")
+        .select("*,events(title,starts_at,venue,city,feature_flags),tickets(*,ticket_tiers(name))")
         .eq("status", "paid")
         .order("paid_at", { ascending: false })
         .limit(100);

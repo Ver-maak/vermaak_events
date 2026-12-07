@@ -110,7 +110,7 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4">
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-foreground"><Menu className="h-5 w-5" /></button>
           <div className="hidden lg:block" />

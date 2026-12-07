@@ -59,7 +59,7 @@ const OrganizerEvents = () => {
                   <Link to={`/dashboard/events/${e.id}`}>
                     <Card className="overflow-hidden hover:shadow-elevated transition-shadow h-full">
                       <div className="aspect-video bg-muted relative">
-                        {e.cover_image_url ? <img src={e.cover_image_url} alt={e.title} className="w-full h-full object-cover" />
+                        {e.cover_image_url ? <img src={e.cover_image_url} alt={e.title} className="w-full h-full object-contain" />
                           : <div className="w-full h-full gradient-accent flex items-center justify-center"><Calendar className="h-10 w-10 text-white/60" /></div>}
                         <span className={`absolute top-2 right-2 text-[10px] px-2 py-0.5 rounded-full font-medium uppercase ${e.status === "published" ? "bg-success text-success-foreground" : e.status === "draft" ? "bg-muted-foreground/80 text-white" : "bg-warning text-warning-foreground"}`}>{e.status}</span>
                       </div>

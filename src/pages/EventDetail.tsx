@@ -362,7 +362,7 @@ const EventDetail = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <div className="aspect-[16/9] rounded-xl overflow-hidden bg-muted">
-              {event.cover_image_url ? <img src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
+              {event.cover_image_url ? <img src={event.cover_image_url} alt={event.title} className="w-full h-full object-contain" />
                 : <div className="w-full h-full gradient-accent flex items-center justify-center"><Calendar className="h-16 w-16 text-white/60" /></div>}
             </div>
             <div>

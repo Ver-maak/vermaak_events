@@ -72,7 +72,7 @@ const Browse = () => {
             {events.map((e) => (
               <Link key={e.id} to={`/events/${e.slug}`} className="group rounded-xl overflow-hidden border border-border bg-card hover:shadow-elevated transition-all">
                 <div className="aspect-[16/10] bg-muted overflow-hidden">
-                  {e.cover_image_url ? <img src={e.cover_image_url} alt={e.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                  {e.cover_image_url ? <img src={e.cover_image_url} alt={e.title} className="w-full h-full object-contain" />
                     : <div className="w-full h-full gradient-accent flex items-center justify-center"><Calendar className="h-12 w-12 text-white/60" /></div>}
                 </div>
                 <div className="p-5">
