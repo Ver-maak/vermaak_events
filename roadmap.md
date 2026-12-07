@@ -1,0 +1,3 @@
+- [ ] Add editable ticket banner uploads with a live preview and downloadable artwork.
+- [ ] Fit event images without cropping across event pages and lists.
+- [ ] Verify uploads, saved ticket designs, downloads, and image fitting.
